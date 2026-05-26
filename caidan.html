@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的带图菜单</title>
+    <title>我的带图专属菜单</title>
     <style>
         * {
             box-sizing: border-box;
@@ -132,6 +132,38 @@
 
     <script>
         const STORAGE_KEY = 'my_menu_with_images';
+        // --------------------------
+        // 这里是你的预设菜品！按格式修改即可
+        // --------------------------
+        const DEFAULT_DISHES = [
+            // 荤菜
+            { name: '红烧排骨', imgUrl: 'hspg.jpg', category: '荤菜', checked: false },
+            { name: '芥末罗氏虾', imgUrl: 'lsxz.jpg', category: '荤菜', checked: false },
+            { name: '柠檬蒜香三文鱼', imgUrl: 'nmswy.jpg', category: '荤菜', checked: false },
+            // 主食
+            { name: '泰式柠檬虾', imgUrl: 'nmx.jpg', category: '主食', checked: false },
+            { name: '皮蛋瘦肉粥', imgUrl: 'pdsrz.jpg', category: '主食', checked: false },
+            // 绿菜
+            { name: '炒青菜', imgUrl: 'rmzd.jpg', category: '绿菜', checked: false },
+            { name: '凉拌黄瓜', imgUrl: 'srw.jpg', category: '绿菜', checked: false },
+            // 饮品
+            { name: '手作鲜饺', imgUrl: 'szxj.jpg', category: '饮品', checked: false },
+            { name: '温州糯米饭', imgUrl: 'wznmf.jpg', category: '饮品', checked: false },
+            { name: '红烧小黄鱼', imgUrl: 'xhy.jpg', category: '饮品', checked: false },
+        ];
+
+        // 初始化加载菜单，如果是第一次打开，用预设菜品
+        function initMenu() {
+            let menu = getMenuFromStorage();
+            // 如果本地没有数据，就用预设菜品
+            if (!menu || menu.length === 0) {
+                saveMenuToStorage(DEFAULT_DISHES);
+                menu = DEFAULT_DISHES;
+            }
+            return menu;
+        }
+
+        let menu = initMenu();
         loadMenu();
 
         // 添加菜品
@@ -149,7 +181,7 @@
             saveMenuToStorage(menu);
 
             // 清空输入框并刷新
-            document.getElementById('dishInput').value = '';
+            document.getElementById('dishÑput').value = '';
             document.getElementById('imgUrlInput').value = '';
             loadMenu();
         }
@@ -170,8 +202,10 @@
         function clearAll() {
             if (confirm('确定要清空所有菜品吗？')) {
                 localStorage.removeItem(STORAGE_KEY);
+                // 清空后自动恢复预设菜品
+                saveMenuToStorage(DEFAULT_DISHES);
                 loadMenu();
-                showResult('已清空所有菜品');
+                showResult('已重置为预设菜单');
             }
         }
 
