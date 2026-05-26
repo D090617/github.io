@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的带图菜单</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "微软雅黑", sans-serif;
+        }
+        body {
+            max-width: 700px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        .add-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        input, select, button {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        #dishInput, #imgUrlInput { flex: 1; min-width: 150px; }
+        button {
+            background: #42b983;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        .random-btn { background: #ff7d00; margin-left: 5px; }
+        .clear-btn { background: #f56c6c; margin-left: 5px; }
+
+        /* 分类样式 */
+        .category-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 20px 0 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #eee;
+        }
+        .荤菜 { color: #e74c3c; border-color: #e74c3c; }
+        .主食 { color: #f39c12; border-color: #f39c12; }
+        .绿菜 { color: #27ae60; border-color: #27ae60; }
+        .饮品 { color: #3498db; border-color: #3498db; }
+
+        /* 带图菜品项 */
+        .dish-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .dish-img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 6px;
+            background: #f0f0f0;
+        }
+        .dish-info {
+            flex: 1;
+        }
+        .dish-name {
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        .delete-btn {
+            background: #f56c6c;
+            padding: 5px 8px;
+            font-size: 12px;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e6f7ff;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 16px;
+            color: #1890ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍚 我的带图专属菜单</h1>
+
+        <!-- 添加菜品（新增图片地址输入框） -->
+        <div class="add-box">
+            <input type="text" id="dishInput" placeholder="输入菜名，例如：红烧肉">
+            <input type="text" id="imgUrlInput" placeholder="输入图片地址（可选）">
+            <select id="categorySelect">
+                <option value="荤菜">荤菜</option>
+                <option value="主食">主食</option>
+                <option value="绿菜">绿菜</option>
+                <option value="饮品">饮品</option>
+            </select>
+            <button onclick="addDish()">添加</button>
+            <button class="random-btn" onclick="randomDish()">随机选菜</button>
+            <button class="clear-btn" onclick="clearAll()">清空所有</button>
+        </div>
+
+        <!-- 菜单列表 -->
+        <div id="menuList"></div>
+
+        <!-- 随机结果 -->
+        <div class="result" id="result"></div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'my_menu_with_images';
+        loadMenu();
+
+        // 添加菜品
+        function addDish() {
+            const name = document.getElementById('dishInput').value.trim();
+            const imgUrl = document.getElementById('imgUrlInput').value.trim();
+            const category = document.getElementById('categorySelect').value;
+            if (!name) {
+                alert('请输入菜名！');
+                return;
+            }
+
+            const menu = getMenuFromStorage();
+            menu.push({ name, imgUrl, category, checked: false });
+            saveMenuToStorage(menu);
+
+            // 清空输入框并刷新
+            document.getElementById('dishInput').value = '';
+            document.getElementById('imgUrlInput').value = '';
+            loadMenu();
+        }
+
+        // 随机选菜
+        function randomDish() {
+            const menu = getMenuFromStorage();
+            if (menu.length === 0) {
+                showResult('请先添加菜品~');
+                return;
+            }
+            const randomIndex = Math.floor(Math.random() * menu.length);
+            const dish = menu[randomIndex];
+            showResult(`✅ 推荐你吃：【${dish.category}】${dish.name}`);
+        }
+
+        // 清空所有菜品
+        function clearAll() {
+            if (confirm('确定要清空所有菜品吗？')) {
+                localStorage.removeItem(STORAGE_KEY);
+                loadMenu();
+                showResult('已清空所有菜品');
+            }
+        }
+
+        // 渲染菜单列表（带图片+分类）
+        function loadMenu() {
+            const menu = getMenuFromStorage();
+            const listEl = document.getElementById('menuList');
+            listEl.innerHTML = '';
+
+            // 按分类分组
+            const categories = ['荤菜', '主食', '绿菜', '饮品'];
+            const grouped = {};
+            categories.forEach(cat => grouped[cat] = []);
+
+            menu.forEach((dish, index) => {
+                if (grouped[dish.category]) {
+                    grouped[dish.category].push({ ...dish, index });
+                }
+            });
+
+            // 渲染每个分类
+            categories.forEach(cat => {
+                if (grouped[cat].length === 0) return;
+
+                // 分类标题
+                const title = document.createElement('div');
+                title.className = `category-title ${cat}`;
+                title.innerText = `【${cat}】`;
+                listEl.appendChild(title);
+
+                // 该分类下的菜品（带图片）
+                grouped[cat].forEach(dish => {
+                    const item = document.createElement('div');
+                    item.className = 'dish-item';
+                    item.innerHTML = `
+                        <input type="checkbox" ${dish.checked ? 'checked' : ''} onchange="toggleCheck(${dish.index})">
+                        <img class="dish-img" src="${dish.imgUrl || 'https://via.placeholder.com/60?text=无图'}" alt="${dish.name}">
+                        <div class="dish-info">
+                            <div class="dish-name">${dish.name}</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteDish(${dish.index})">删除</button>
+                    `;
+                    listEl.appendChild(item);
+                });
+            });
+        }
+
+        // 切换勾选状态
+        function toggleCheck(index) {
+            const menu = getMenuFromStorage();
+            menu[index].checked = !menu[index].checked;
+            saveMenuToStorage(menu);
+        }
+
+        // 删除菜品
+        function deleteDish(index) {
+            const menu = getMenuFromStorage();
+            menu.splice(index, 1);
+            saveMenuToStorage(menu);
+            loadMenu();
+        }
+
+        // 显示结果
+        function showResult(text) {
+            document.getElementById('result').innerText = text;
+        }
+
+        // 本地存储读取/保存
+        function getMenuFromStorage() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+        function saveMenuToStorage(menu) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(menu));
+        }
+    </script>
+</body>
+</html>
